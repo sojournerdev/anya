@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The current signals show whether Anya is running, whether it has fresh GPU state, and why a refresh or state transition failed.
+This guide describes the operational signals Anya exposes today and provides operator monitoring guidance. API snapshot and availability semantics are documented in [API Semantics](api-semantics.md).
 
 ## Current Signals
 
@@ -14,15 +14,13 @@ The current build provides:
 - Refresh failure messages in process logs.
 - Pod restart and rollout status through Kubernetes.
 
-The application does not currently expose a Prometheus `/metrics` endpoint or OpenTelemetry exporters.
+## Configuration
 
-## Freshness and Readiness
-
-`AGENT_REFRESH_INTERVAL` controls observation frequency; `AGENT_MAX_STATE_AGE` sets the freshness limit. For snapshot publication and freshness semantics, see the [API Semantics](api-semantics.md) guide.
+`AGENT_REFRESH_INTERVAL` controls how often Anya requests an observation. `AGENT_MAX_STATE_AGE` sets the maximum age of the published snapshot. These settings govern snapshot availability; they do not provide per-measurement freshness. See [API Semantics](api-semantics.md) for the exact contract.
 
 ## Logs
 
-Refresh failures are logged without credentials or registry data. Future structured logging should use bounded fields such as operation, result, and error category. Raw provider errors must not become metric labels.
+Refresh failures are logged.
 
 ## Operator Monitoring
 

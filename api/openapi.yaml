@@ -1,12 +1,12 @@
 openapi: 3.2.1
 info:
-  title: Anya Node Agent API
+  title: Anya GPU Observations API
   version: 0.1.0
   description: |
-    Anya is a node agent that exposes a read-only HTTP API for validated NVIDIA
-    GPU state on single-GPU edge nodes. Applications use this state to make
-    hardware-aware decisions; workload and placement policies remain with
-    consumers.
+    Anya is a Linux node agent that serves a read-only HTTP API for NVIDIA GPU
+    identity and validated snapshot state. Today, it reads the first available
+    NVIDIA GPU through NVML. Consumers decide whether observations are recent
+    enough and suitable for their workloads.
   x-logo:
     url: https://raw.githubusercontent.com/sojournerdev/anya/main/docs/assets/anya-logo-on-light.svg
   contact:
@@ -21,9 +21,9 @@ servers:
 security: []
 tags:
   - name: Health
-    description: Orchestrator probes for process liveness and GPU-state readiness.
+    description: Process liveness and GPU-observation readiness probes.
   - name: State
-    description: Consumer endpoint for the latest validated GPU state and health assessment.
+    description: Current GPU identity and validated snapshot metadata.
 externalDocs:
   description: API state lifecycle, availability and health, compatibility, and security semantics
   url: https://github.com/sojournerdev/anya/blob/main/docs/api-semantics.md
@@ -96,14 +96,16 @@ paths:
     get:
       tags: [State]
       operationId: getState
-      summary: Get the latest validated GPU state
+      summary: Get the current GPU identity and observation state
       description: |
-        Returns Anya's latest validated GPU snapshot and its baseline health
-        assessment. Consumers use the snapshot to make hardware-aware decisions;
-        workload and placement policies remain their responsibility.
+        Returns the latest validated GPU identity snapshot, its publication time,
+        availability, and baseline validation status. Snapshot availability is
+        governed by Anya's configured maximum state age. This endpoint does not
+        expose per-fact measurements or diagnose hardware; consumers apply their
+        own policies to observation age and suitability.
       responses:
         '200':
-          description: A fresh, validated GPU snapshot is available.
+          description: A fresh, validated GPU identity snapshot is available.
           headers:
             Cache-Control:
               $ref: '#/components/headers/CacheControl'
@@ -243,7 +245,7 @@ components:
           format: date-time
           description: Time at which Anya published the current snapshot.
         snapshot:
-          description: Latest validated GPU observation.
+          description: Latest observation accepted by the agent.
           $ref: '#/components/schemas/Snapshot'
     Snapshot:
       type: object
@@ -257,7 +259,9 @@ components:
         captured_at:
           type: string
           format: date-time
-          description: Capture time reported by the GPU observation.
+          description: |
+            Timestamp assigned to the observation by its provider. It is not a
+            separate source timestamp for each underlying GPU measurement.
         identity:
           description: GPU identity reported by the observation.
           $ref: '#/components/schemas/Identity'
@@ -267,7 +271,7 @@ components:
       properties:
         id:
           type: string
-          description: GPU identifier.
+          description: Provider-reported identifier for the GPU.
         model:
           type: string
           description: GPU model name.

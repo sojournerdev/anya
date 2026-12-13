@@ -28,24 +28,13 @@ Use `main` for disposable development environments. Use `sha-<commit>` for repea
 
 The image is currently published for `linux/amd64`.
 
-## Kubernetes Deployment
+## Kubernetes Integration Test
 
-The supported Kubernetes interface is the Kustomize overlay under `deploy/k8s/`. No Helm chart or automated release manifest is shipped.
-
-The image and Kustomize resources form a compatibility pair. See the [Operator Guide](operator-guide.md) for deployment and verification procedures.
+Kustomize resources under `deploy/k8s/` are used by the Kind + Mokka integration test described in the [Development Guide](development.md). They are test fixtures, not a supported user deployment interface. Mokka's Helm chart is installed by the test workflow; Anya does not currently ship a Helm chart.
 
 ## Future Versioned Releases
 
-Semantic version tags will be introduced when the API and deployment contract are mature enough to support compatibility guarantees. Until then, the project does not publish stable semantic releases or maintain a promotion history.
-
-## Rollback
-
-Rollback is an operator procedure. Restore a previously tested commit-specific image and the corresponding Kustomize/resource revision, then verify:
-
-- DaemonSet rollout
-- Pod readiness
-- State freshness
-- Service/API behavior
+Semantic version tags will be introduced when the API and image contracts are mature enough to support compatibility guarantees. Until then, the project does not publish stable semantic releases or maintain a promotion history.
 
 ## Supply-Chain Limitations
 

@@ -57,10 +57,29 @@ jobs:
       - name: Smoke-test container image
         run: make dev-container-smoke
 
+  integration:
+    name: Integration tests
+    runs-on: ubuntu-24.04
+    needs: ci
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run NVML integration test
+        run: make nvml-integration-test
+
   publish-main-image:
     name: Publish development image
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: ci
+    needs:
+      - ci
+      - integration
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -88,7 +107,7 @@ jobs:
           tags: |
             ghcr.io/sojournerdev/anya:main
             ghcr.io/sojournerdev/anya:sha-${{ github.sha }}
-          outputs: type=image,name=ghcr.io/sojournerdev/anya,push=true,annotation-index.org.opencontainers.image.description=Anya is a node agent that exposes a read-only HTTP API for validated NVIDIA GPU state on single-GPU edge nodes. Applications use this state to make hardware-aware decisions; workload and placement policies remain with consumers.
+          outputs: type=image,name=ghcr.io/sojournerdev/anya,push=true,annotation-index.org.opencontainers.image.description=Anya is a Linux node agent that serves a read-only HTTP API for NVIDIA GPU identity and validated snapshot state.
           build-args: |
             IMAGE_REVISION=${{ github.sha }}
             IMAGE_SOURCE=https://github.com/${{ github.repository }}

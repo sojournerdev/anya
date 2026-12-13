@@ -6,7 +6,6 @@ spec:
   type: ClusterIP
   selector:
     app.kubernetes.io/name: anya
-    app.kubernetes.io/component: node-agent
   ports:
     - name: http
       port: 8080
