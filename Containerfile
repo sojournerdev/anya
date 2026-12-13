@@ -1,12 +1,12 @@
 # syntax=docker/dockerfile:1.7
 
-ARG GO_VERSION=1.27.4
+ARG GO_VERSION=1.27.5
 ARG IMAGE_REVISION=unknown
 ARG IMAGE_SOURCE=https://github.com/sojournerdev/anya
 ARG IMAGE_VERSION=unknown
 ARG IMAGE_CREATED=unknown
 
-FROM golang:${GO_VERSION}-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea AS build
+FROM golang:${GO_VERSION}-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS build
 
 ARG TARGETOS
 ARG TARGETARCH
@@ -40,7 +40,7 @@ ARG IMAGE_VERSION
 ARG IMAGE_CREATED
 
 LABEL org.opencontainers.image.title="Anya" \
-      org.opencontainers.image.description="Anya is a node agent that exposes a read-only HTTP API for validated NVIDIA GPU state on single-GPU edge nodes. Applications use this state to make hardware-aware decisions; workload and placement policies remain with consumers." \
+      org.opencontainers.image.description="Anya is a Linux node agent that serves a read-only HTTP API for NVIDIA GPU identity and validated snapshot state." \
       org.opencontainers.image.url="https://github.com/sojournerdev/anya" \
       org.opencontainers.image.source=$IMAGE_SOURCE \
       org.opencontainers.image.documentation="https://github.com/sojournerdev/anya/tree/main/docs" \

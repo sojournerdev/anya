@@ -1,76 +1,59 @@
-# Development Guide
+# Development
 
-## Purpose
+This guide covers local development commands and test workflows. Contribution rules and general requirements are in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-This guide defines the supported local development path for Anya.
+## Requirements
 
-## Local Development Workflow
+For container commands, install [Docker Engine with Buildx](https://docs.docker.com/engine/). The integration test also needs `kubectl`, `curl`, and `jq`; Make installs the pinned Kind and Helm tools automatically. See [CONTRIBUTING.md](../CONTRIBUTING.md) for general requirements.
 
-Follow the shortest validation path that matches the change:
+## Local development
 
-1. **Implement the change.**
-2. **Run focused tests.** Use `make test` for package behavior; add `make race` when changing concurrency-sensitive code.
-3. **Run Anya locally.** Install the Go version specified in [`go.mod`](../go.mod). The `make dev-run` target selects the replay provider:
+Run Anya locally with replay data:
 
-   ```bash
-   make dev-run
-   ```
+```sh
+make dev-run
+```
 
-   This requires no GPU, image, registry, or Kubernetes cluster.
-4. **Validate the container image when container behavior is affected:**
+Make development commands use the `replay` provider by default. Replay uses built-in sample observations and needs no GPU, NVIDIA drivers, or Kubernetes.
 
-   ```bash
-   make dev-container-smoke
-   ```
+For interactive container testing, run `make dev-container-run`. The API is available at `http://localhost:8080`; set `DEV_PORT` to use another local port. Run `make dev-container-smoke` for a short container and API check.
 
-   This builds the image, runs it with `AGENT_PROVIDER=replay`, and checks `/readyz`, `/healthz`, and `/v1/state`. It uses a dynamically allocated host port.
-5. **Inspect the replay container manually when needed:**
+## GPU data sources
 
-   ```bash
-   make dev-container-run
-   curl http://localhost:8080/v1/state
-   ```
+Set `AGENT_PROVIDER` to choose how Anya gets GPU data when you run it directly:
 
-   Override the host port with `make dev-container-run DEV_PORT=9090`.
-6. **Run the complete quality gate before submitting:**
+- `replay` uses built-in sample data. Use it for local development and repeatable checks.
+- `nvml` reads the first available NVIDIA GPU through the NVIDIA Management Library (NVML). It requires Linux and NVIDIA drivers. Anya uses it by default when `AGENT_PROVIDER` is unset.
+- `fake` is only used in unit tests; it cannot be selected at runtime.
 
-   ```bash
-   make ci
-   ```
+Make development commands use `replay` by default. Set `DEV_PROVIDER` to use another source, for example `make dev-run DEV_PROVIDER=nvml`.
 
-## OpenAPI Contract and Reference
+## Tests and checks
 
-The canonical API contract is [`openapi.yaml`](../api/openapi.yaml). Run `make openapi-check` to validate it. `make openapi-docs` runs that check and generates a local HTML reference:
+Run one package's tests with `go test ./internal/agent`. Run all unit tests with `make test`; use `make race` for changes involving concurrency. Run the repository checks with `make ci`. The integration test below is a separate check.
 
-```bash
+## Integration test
+
+Run the Kubernetes integration test with:
+
+```sh
+make nvml-integration-test
+```
+
+It creates or reuses a local Kubernetes cluster named `kind-anya`, installs NVIDIA Mokka to simulate NVML, builds Anya's image, and starts it in the cluster. Then it checks that Anya starts and responds to API requests. No physical GPU is needed, and the image is not published.
+
+Use only a disposable Kind cluster (Kind runs Kubernetes locally). The test leaves the cluster running so you can inspect it; `make kind-down` removes it. A reused cluster must use Kubernetes 1.37.0. The test uses Kind v0.33.0 and Mokka chart 0.9.0; update these pins deliberately and validate the integration test when changing them.
+
+Mokka simulates GPU state. This test checks NVML loading and Kubernetes injection; it does not test CUDA workloads, physical drivers, or performance.
+
+## API documentation
+
+The [`openapi.yaml`](../api/openapi.yaml) file defines Anya's HTTP API. Run `make openapi-check` to validate it. To generate and open a local HTML reference:
+
+```sh
 make openapi-docs
 open .generated/api/index.html
 ```
 
-Generation requires Docker; it does not start Anya or require a listening port.
-
-## Cluster Validation
-
-For Kubernetes deployment and edge validation, follow the [Operator Guide](operator-guide.md), which owns the deployment procedure.
-
-## Replay Provider
-
-`make dev-run`, `make dev-container-run`, and `make dev-container-smoke` use `AGENT_PROVIDER=replay` through the `DEV_PROVIDER` Make variable. Override it only when validating another provider:
-
-```bash
-make dev-run DEV_PROVIDER=nvml
-```
-
-The replay provider reads the embedded `healthy` fixture and cycles through its observations. It assigns monotonically increasing sequence numbers as observations are returned, so repeated runs provide a deterministic provider path without requiring NVIDIA libraries, a physical GPU, or GPU hardware access.
-
-Use replay for:
-
-- fast local development with repeatable input;
-- unit and integration tests that must run without GPU hardware;
-- container smoke tests that validate startup and HTTP behavior;
-- exercising health, readiness, and snapshot-serving behavior.
-
-Replay does not validate NVML integration, NVIDIA drivers, container GPU access, or real device behavior. Use the edge workflow and the requirements in [`operator-guide.md`](operator-guide.md) for those checks.
-
-`AGENT_PROVIDER` defaults to `nvml`. Replay is a development and test provider; production deployments use the NVML provider.
+Generation requires Docker.
 

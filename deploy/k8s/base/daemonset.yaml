@@ -11,17 +11,14 @@ spec:
   selector:
     matchLabels:
       app.kubernetes.io/name: anya
-      app.kubernetes.io/component: node-agent
   minReadySeconds: 10
   template:
     metadata:
       labels:
         app.kubernetes.io/name: anya
-        app.kubernetes.io/component: node-agent
     spec:
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 10
-      runtimeClassName: nvidia
       containers:
         - name: node-agent
           image: anya

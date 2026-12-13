@@ -6,7 +6,7 @@
   </picture>
 </p>
 
-<p align="center">A GPU State API for Single-GPU Edge Nodes</p>
+<p align="center">A read-only HTTP API for NVIDIA GPU identity and snapshot status</p>
 
 <p align="center">
   <a href="https://github.com/sojournerdev/anya/actions/workflows/ci.yml"><img src="https://github.com/sojournerdev/anya/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
@@ -15,61 +15,55 @@
   <a href="https://go.dev/"><img src="https://img.shields.io/github/go-mod/go-version/sojournerdev/anya" alt="Go version"></a>
 </p>
 
-Anya is a node agent that exposes a read-only HTTP API for validated NVIDIA GPU state on single-GPU edge nodes. Applications use this state to make hardware-aware decisions; workload and placement policies remain with consumers.
+Anya is a Linux node agent that serves a read-only HTTP API for NVIDIA GPU identity and validated snapshot state.
+
+Today, it reads the first available NVIDIA GPU through NVML. Applications can use Anya instead of integrating NVML directly, while deciding for themselves whether an observation is recent enough and suitable for their workload.
 
 > [!WARNING]
 > **Early development:** Anya is not production-ready. APIs, configuration, and
 > deployment behavior may change without notice. Use only for development and
 > testing.
 
-## Goals
+## Current scope
 
-- Provide a small, well-documented API for GPU-aware consumers.
-- Publish only validated GPU state.
-- Expose Kubernetes-compatible liveness and readiness probes.
-- Use minimal resources on a single-GPU edge node.
-- Provide a repeatable Kubernetes deployment path.
+- Reports whether a validated snapshot is available within the configured age limit.
+- Provides process liveness and snapshot-readiness probes.
+- Reports `healthy` when a snapshot passes baseline validation; this is not a hardware diagnosis.
+- Does not expose utilization, memory, or thermal measurements, per-fact timestamps, or aggregated device data.
+- The Kind + Mokka setup tests integration; it is not a supported deployment.
 
-## Non-goals
+## Product boundaries
 
-- Scheduling workloads.
-- Managing GPU power, clocks, or driver settings.
-- Replacing Kubernetes health or resource management.
-- Providing long-term telemetry.
-- Replacing [NVIDIA DCGM](https://developer.nvidia.com/dcgm).
-- Aggregating multiple GPUs.
-- Requiring operators to manage individual container commands for deployment.
+Anya reports observations, not decisions. Consumers set their own policies for data age, hardware health, and workload suitability. Anya does not schedule workloads, manage GPU settings, or provide long-term telemetry. It complements rather than replaces [NVIDIA DCGM](https://developer.nvidia.com/dcgm), which provides broader GPU management, monitoring, and diagnostics.
 
 ## Roadmap
 
-- [x] Publish validated GPU state through a read-only API
+- [x] Publish validated GPU identity and snapshot metadata through a read-only API
 - [x] Support deterministic replay and container-based development
-- [x] Provide a Kubernetes deployment path for single-GPU edge nodes
+- [x] Exercise the NVML/Kubernetes path in Kind with Mokka
 - [x] Add GitHub Actions quality checks
 - [x] Define and publish the OpenAPI contract
-- [ ] Add unified observability with structured logging, Prometheus metrics, and OpenTelemetry
-- [ ] Expand GPU health and hardware awareness
-- [ ] Assess PCIe and CUDA capabilities
-- [ ] Support workload-specific hardware suitability decisions
-- [ ] Validate on a Kubernetes cluster with NVIDIA GPU nodes
+- [ ] Expose selected GPU facts with explicit status, units, source, and timing
+- [ ] Model GPU and partition identity with explicit entity scope
+- [ ] Improve structured logs and operational signals
+- [ ] Validate on physical NVIDIA GPU nodes
 - [ ] Establish release and promotion practices
 
 ## Documentation
 
 | Document | Audience | Purpose |
 | --- | --- | --- |
-| [API Contract](api/openapi.yaml) | API consumers and tooling | Canonical OpenAPI 3.2.1 contract for the HTTP API. |
-| [API Semantics](docs/api-semantics.md) | API consumers | Snapshot lifecycle, availability and health, compatibility, and security behavior. |
-| [Operator Guide](docs/operator-guide.md) | Operators and platform engineers | Kustomize and OCI registry deployment, configuration, health, troubleshooting, upgrades, and security. |
-| [Development Guide](docs/development.md) | Contributors | Local development and API documentation workflow. |
-| [Build and Image Distribution](docs/release.md) | Contributors and operators | Image distribution, development tags, release maturity, and supply-chain limitations. |
-| [Security Notes](docs/security.md) | Operators and security reviewers | Implemented Kubernetes hardening, application boundary, and security limitations. |
-| [Observability Notes](docs/observability.md) | Operators and developers | Current health, readiness, freshness, logs, and telemetry limitations. |
+| [API Contract](api/openapi.yaml) | API consumers and tooling | Machine-readable HTTP paths, schemas, and responses. |
+| [API Semantics](docs/api-semantics.md) | API consumers | Snapshot publication, availability, validation, and compatibility behavior. |
+| [Development Guide](docs/development.md) | Contributors | Local development, smoke testing, and Kind + Mokka integration testing. |
+| [Build and Image Distribution](docs/release.md) | Contributors | Image build, registry distribution, tags, and release maturity. |
+| [Security Notes](docs/security.md) | Contributors and security reviewers | Application, container, and Kubernetes security boundaries. |
+| [Observability Notes](docs/observability.md) | Operators and contributors | Current operational signals and monitoring limitations. |
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## License
 
-[MIT License](LICENSE).
+[MIT License](LICENSE)
